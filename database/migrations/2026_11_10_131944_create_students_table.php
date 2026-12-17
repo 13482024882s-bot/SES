@@ -27,7 +27,7 @@ return new class extends Migration
             $table->timestamp('date_registered')->useCurrent();
         });
 
-        if (DB::getDriverName() === 'mysql') {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement('ALTER TABLE students ADD CONSTRAINT chk_students_year CHECK (year_level BETWEEN 1 AND 5)');
         }
     }

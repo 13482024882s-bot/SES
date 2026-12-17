@@ -20,7 +20,7 @@ return new class extends Migration
             $table->foreignId('department_id')->nullable()->constrained('departments', 'department_id')->nullOnDelete()->cascadeOnUpdate();
         });
 
-        if (DB::getDriverName() === 'mysql') {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement('ALTER TABLE subjects ADD CONSTRAINT chk_subjects_units CHECK (units > 0)');
         }
     }

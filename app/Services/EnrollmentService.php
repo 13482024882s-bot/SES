@@ -30,6 +30,10 @@ class EnrollmentService
                 throw ValidationException::withMessages(['section_id' => 'This student is already enrolled in the section.']);
             }
 
+            if ($existing?->status === 'Completed') {
+                throw ValidationException::withMessages(['section_id' => 'This student has already completed the section.']);
+            }
+
             $enrolled = $section->enrollments()->where('status', 'Enrolled')->count();
 
             if ($enrolled >= $section->max_capacity) {

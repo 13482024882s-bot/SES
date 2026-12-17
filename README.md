@@ -4,15 +4,16 @@ SES is a Laravel application for student records, academic setup, enrollment, pa
 
 ## Requirements
 
-- PHP 8.3 or later with PDO MySQL (MariaDB/MySQL) or PDO SQLite (local development and tests)
+- PHP 8.3 or later with PDO MySQL (MariaDB/MySQL) or PDO SQLite (local development)
 - Composer and Node.js/npm
-- MariaDB 10.11 or MySQL 8, or SQLite for local development and tests
+- MariaDB 10.11 or MySQL 8, or SQLite for local development
+- MariaDB/MySQL for the automated tests
 
 ## Setup
 
 1. Copy `.env.example` to `.env`, set the database connection/name/user/password, and generate an application key with `php artisan key:generate`.
 2. Install dependencies with `composer install` and `npm install`.
-3. Run `php artisan migrate` to create the relational schema, reporting views, and query indexes. MySQL/MariaDB also receive the stored functions, transactional procedures, and integrity triggers; SQLite skips those engine-specific routines for local development and tests.
+3. Run `php artisan migrate` to create the relational schema, reporting views, and query indexes. MySQL/MariaDB also receive the stored functions, transactional procedures, and integrity triggers; SQLite skips those engine-specific routines.
 4. Run `php artisan db:seed` to add the default accounts (`admin` - Admin, `staff` - Staff, `viewer` - User) and demonstration academic records.
 5. If every administrator account is lost, recreate one from the command line:
 
@@ -33,9 +34,9 @@ The standalone `student_enrollment_system.sql` script is for a new, empty MySQL/
 - **Admin** accounts can do everything Staff can, and also manage accounts in **User accounts** (add Admin/Staff/User accounts, change role/status, delete). The system keeps at least one active administrator, and an admin cannot delete the account they are currently using.
 - The switcher is intended for classroom demonstration: anyone who can open the site can choose an Admin account.
 - Enrollment and drop operations, section-capacity changes, and payment recording run in Laravel database transactions. Enrollment/capacity changes lock the affected section row on MySQL/MariaDB, and failures roll back without partially changing records. The standalone SQL procedures also commit successful transactions and roll back when validation or integrity checks fail.
-- MySQL/MariaDB triggers enforce enrollment capacity, active-student/payment eligibility, section-capacity integrity, and append-only payments for direct SQL writes. SQLite tests exercise the Laravel application rules; engine-specific routines are not installed on SQLite.
+- MySQL/MariaDB triggers enforce enrollment capacity, active-student/payment eligibility, section-capacity integrity, and append-only payments for direct SQL writes. They are not installed on SQLite.
 - The Laravel application uses its Eloquent services rather than calling the stored procedures. The procedures are standalone SQL entry points for database demonstrations and manage their own transactions; do not call them inside an already-open transaction.
-- Reports support student, enrollment, section-availability, and payment datasets with term/status filters. CSV exports are spreadsheet-compatible; use the browser's **Print / Save PDF** action for PDF output.
+- Reports read the six reporting views: student, enrollment, section-availability, payment, and student term summary datasets with term/status filters, plus a user-account report for Admin accounts only. CSV exports are spreadsheet-compatible; use the browser's **Print / Save PDF** action for PDF output.
 
 ## Database administration
 
@@ -58,13 +59,18 @@ Database roles and user grants are managed separately from the table dump. Reapp
 
 ## Validation
 
-The project test suite uses an isolated in-memory SQLite database:
+The test suite runs on MariaDB/MySQL in a separate database named `student_enrollment_system_testing`, using the host, port, username, and password from `.env`. Create it once; the tests erase its contents on every run:
+
+```sql
+CREATE DATABASE student_enrollment_system_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
 
 ```powershell
 php artisan test
 vendor\bin\pint --test
 ```
 
-Enrollment and payment validation is covered by feature tests using SQLite. The Laravel migrations remain the supported application schema path. For an existing installation, use `php artisan migrate`; do not run `migrate:fresh` unless you intend to delete existing data.
+Feature tests cover enrollment and payment validation plus the database functions, procedures, triggers, and CHECK constraints. The Laravel migrations remain the supported application schema path. For an existing installation, use `php artisan migrate`; do not run `migrate:fresh` unless you intend to delete existing data.
 
 The SES workflow tests pass. Four inherited starter-kit tests currently error because they request login/profile routes intentionally disabled by this project; these tests need to be reconciled before treating the full suite as green.

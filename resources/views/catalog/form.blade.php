@@ -7,7 +7,14 @@
                 @method('PUT')
             @endif
             @foreach ($catalog['fields'] as $name => $field)
-                @php($value = old($name, $record?->{$name}))
+                @php
+                    $value = old($name, $record?->{$name});
+                    if (is_bool($value)) {
+                        $value = (int) $value;
+                    } elseif (($field['type'] ?? null) === 'time' && is_string($value)) {
+                        $value = substr($value, 0, 5);
+                    }
+                @endphp
                 <div>
                     <label class="mb-1 block text-sm font-medium" for="{{ $name }}">{{ $field['label'] }}</label>
                     @if (isset($field['options']))

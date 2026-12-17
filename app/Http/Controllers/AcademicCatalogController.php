@@ -180,9 +180,13 @@ class AcademicCatalogController extends Controller
 
     public function show(Request $request): View
     {
+        $catalog = $this->catalog($request);
+        $record = $this->record($request);
+
         return view('catalog.show', [
-            'catalog' => $this->catalog($request),
-            'record' => $this->record($request),
+            'catalog' => $catalog,
+            'record' => $record,
+            'details' => $this->details($catalog, $record),
         ]);
     }
 
@@ -245,6 +249,38 @@ class AcademicCatalogController extends Controller
         return view('catalog.form', compact('catalog', 'record'));
     }
 
+    /**
+     * Every stored field of a record, labelled for the detail page.
+     *
+     * @param  array<string, mixed>  $catalog
+     * @return array<string, mixed>
+     */
+    private function details(array $catalog, Model $record): array
+    {
+        $details = [];
+
+        foreach ($catalog['fields'] as $name => $field) {
+            $value = $record->getAttribute($name);
+
+            if (isset($field['relation'])) {
+                [$related, $key, $label] = $field['relation'];
+                $value = $value === null ? null : $related::query()->where($key, $value)->value($label);
+            } elseif (isset($field['options']) && $value !== null) {
+                $value = $field['options'][is_bool($value) ? (int) $value : $value] ?? $value;
+            } elseif (($field['type'] ?? null) === 'time' && $value !== null) {
+                $value = substr((string) $value, 0, 5);
+            }
+
+            $details[$field['label']] = $value;
+        }
+
+        if ($record instanceof Student) {
+            $details['Date registered'] = $record->date_registered?->format('Y-m-d H:i');
+        }
+
+        return $details;
+    }
+
     private function validated(Request $request, array $catalog, ?Model $record = null): array
     {
         $rules = [];
@@ -261,7 +297,19 @@ class AcademicCatalogController extends Controller
             }
         }
 
-        return $request->validate($rules);
+        if ($catalog['model'] === Section::class) {
+            $schoolYear = $request->input('school_year');
+            $semester = $request->input('semester');
+
+            $rules['section_code'][] = Rule::unique('sections', 'section_code')
+                ->where('school_year', is_string($schoolYear) ? $schoolYear : '')
+                ->where('semester', is_string($semester) ? $semester : '')
+                ->ignore($record?->getKey(), 'section_id');
+        }
+
+        return $request->validate($rules, [
+            'section_code.unique' => 'This section code is already used in the selected school year and semester.',
+        ]);
     }
 
     private function record(Request $request): Model

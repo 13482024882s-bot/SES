@@ -7,11 +7,10 @@
             @endif
         </div>
         <dl class="divide-y divide-neutral-200 rounded-xl border border-neutral-200 dark:divide-neutral-700 dark:border-neutral-700">
-            @foreach ($catalog['columns'] as $column => $label)
-                @php($value = data_get($record, $column))
+            @foreach ($details as $label => $value)
                 <div class="grid gap-1 px-5 py-4 sm:grid-cols-3">
                     <dt class="text-sm font-medium text-neutral-500">{{ $label }}</dt>
-                    <dd class="sm:col-span-2">{{ $column === 'method_available' ? ($value ? 'Available' : 'Unavailable') : ($value ?? '—') }}</dd>
+                    <dd class="sm:col-span-2">{{ $value ?? '—' }}</dd>
                 </div>
             @endforeach
         </dl>

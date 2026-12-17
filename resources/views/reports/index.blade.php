@@ -7,11 +7,15 @@
                 <button class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white" onclick="window.print()">Print / Save PDF</button>
             </div>
         </div>
+        @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{{ $errors->first() }}</div>@endif
         <form method="GET" class="mb-6 flex flex-wrap items-end gap-3 print:hidden">
             <div><label class="mb-1 block text-sm" for="type">Report</label><select id="type" name="type" class="rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-900">
-                @foreach (['students' => 'Students', 'enrollments' => 'Enrollments', 'sections' => 'Section availability', 'payments' => 'Payments'] as $key => $label)<option value="{{ $key }}" @selected($filters['type'] === $key)>{{ $label }}</option>@endforeach
+                @foreach ($types as $key => $label)<option value="{{ $key }}" @selected($filters['type'] === $key)>{{ $label }}</option>@endforeach
             </select></div>
-            <div><label class="mb-1 block text-sm" for="status">Status</label><input id="status" name="status" value="{{ $filters['status'] ?? '' }}" class="rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-900" placeholder="Optional"></div>
+            <div><label class="mb-1 block text-sm" for="status">Status</label><select id="status" name="status" class="rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-900">
+                <option value="">All statuses</option>
+                @foreach ($statuses as $status)<option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ $status }}</option>@endforeach
+            </select></div>
             <div><label class="mb-1 block text-sm" for="school_year">School year</label><input id="school_year" name="school_year" value="{{ $filters['school_year'] ?? '' }}" class="rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-900" placeholder="2025-2026"></div>
             <div><label class="mb-1 block text-sm" for="semester">Semester</label><select id="semester" name="semester" class="rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-900">
                 <option value="">All semesters</option>

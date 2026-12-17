@@ -27,7 +27,7 @@ return new class extends Migration
             $table->unique(['section_code', 'school_year', 'semester'], 'uq_sections_term');
         });
 
-        if (DB::getDriverName() === 'mysql') {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
             DB::statement('ALTER TABLE sections ADD CONSTRAINT chk_sections_capacity CHECK (max_capacity > 0)');
             DB::statement('ALTER TABLE sections ADD CONSTRAINT chk_sections_time CHECK (start_time IS NULL OR end_time IS NULL OR end_time > start_time)');
         }
